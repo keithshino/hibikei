@@ -1,0 +1,19 @@
+{
+  "name": "hibikei",
+  "version": "0.1.0",
+  "private": true,
+  "description": "日々計 — 中学〜大学受験まで伴走する毎日10問の数学ドリル",
+  "license": "MIT",
+  "author": "Keisuke Shinohara",
+  "workspaces": [
+    "shared",
+    "app",
+    "editor"
+  ],
+  "scripts": {
+    "dev:app": "npm run dev --workspace=app",
+    "dev:editor": "npm run dev --workspace=editor",
+    "build:app": "npm run build --workspace=app",
+    "build:editor": "npm run build --workspace=editor"
+  }
+}
