@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import type { Problem, UnitDefinition } from "@hibikei/shared";
-import { listProblems, saveProblem } from "./api/problems";
+import { listProblems, saveProblem, deleteProblem } from "./api/problems";
 import { listUnits, saveUnits } from "./api/units";
 import { ProblemForm } from "./components/ProblemForm";
 import { ProblemList } from "./components/ProblemList";
@@ -11,6 +11,12 @@ export default function App() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [formDirty, setFormDirty] = useState(false);
+
+  const guardDirty = (action: () => void) => {
+    if (formDirty && !confirm("未保存の変更があります。破棄して進めますか？")) return;
+    action();
+  };
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -36,6 +42,12 @@ export default function App() {
     await saveProblem(problem);
     await refresh();
     setSelectedId(problem.id);
+  };
+
+  const handleDelete = async (problem: Problem) => {
+    await deleteProblem(problem);
+    if (selectedId === problem.id) setSelectedId(null);
+    await refresh();
   };
 
   const handleAddUnit = async (unit: UnitDefinition) => {
@@ -89,8 +101,9 @@ export default function App() {
           <ProblemList
             problems={problems}
             selectedId={selectedId}
-            onSelect={setSelectedId}
+            onSelect={(id) => guardDirty(() => setSelectedId(id))}
             onRefresh={refresh}
+            onDelete={handleDelete}
           />
         </aside>
         <main style={{ flex: 1, padding: "1.5rem", overflowY: "auto" }}>
@@ -100,6 +113,7 @@ export default function App() {
             units={units}
             onSave={handleSave}
             onAddUnit={handleAddUnit}
+            onDirtyChange={setFormDirty}
           />
         </main>
       </div>

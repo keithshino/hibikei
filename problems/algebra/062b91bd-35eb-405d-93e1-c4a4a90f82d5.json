@@ -1,0 +1,17 @@
+{
+  "id": "062b91bd-35eb-405d-93e1-c4a4a90f82d5",
+  "subject": "algebra",
+  "unit": "根号を含む式の計算",
+  "level": 1,
+  "type": "choice",
+  "question": "$\\sqrt{20}+5\\sqrt5=$",
+  "answer": "0",
+  "createdAt": "2026-05-23T03:10:53.269Z",
+  "updatedAt": "2026-05-23T03:12:30.359Z",
+  "choices": [
+    "7\\sqrt{5}",
+    "7\\sqrt{10}",
+    "9\\sqrt{5}",
+    "10\\sqrt{5}"
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "id": "068c0edd-ec72-4d39-99a2-1afb2b618a34",
+  "subject": "algebra",
+  "unit": "根号を含む式の計算",
+  "level": 1,
+  "type": "choice",
+  "question": "$\\sqrt{80}-\\sqrt{180}+\\sqrt{45}=$",
+  "answer": "1",
+  "createdAt": "2026-05-23T03:15:39.628Z",
+  "updatedAt": "2026-05-23T03:16:47.244Z",
+  "choices": [
+    "-\\sqrt{5}",
+    "\\sqrt{5}",
+    "13\\sqrt{5}",
+    "-5\\sqrt{5}"
+  ]
+}

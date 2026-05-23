@@ -3,12 +3,14 @@ import type { Problem, Subject, ProblemType, Level, UnitDefinition } from "@hibi
 import { MathField } from "./MathField";
 import { Formula } from "./Formula";
 import { MixedContent } from "./MixedContent";
+import { calcAnswer } from "../api/calc";
 
 type Props = {
   initial?: Problem;
   units: UnitDefinition[];
   onSave: (problem: Problem) => Promise<void>;
   onAddUnit: (unit: UnitDefinition) => Promise<void>;
+  onDirtyChange?: (dirty: boolean) => void;
 };
 
 function emptyProblem(): Problem {
@@ -16,7 +18,7 @@ function emptyProblem(): Problem {
   return {
     id: crypto.randomUUID(),
     subject: "algebra",
-    unit: "平方根の計算",
+    unit: "",
     level: 2,
     type: "numeric",
     question: "",
@@ -26,7 +28,7 @@ function emptyProblem(): Problem {
   };
 }
 
-export function ProblemForm({ initial, units, onSave, onAddUnit }: Props) {
+export function ProblemForm({ initial, units, onSave, onAddUnit, onDirtyChange }: Props) {
   const findUnit = (subject: string, name: string) =>
     units.find((u) => u.subject === subject && u.name === name);
   const unitsBySubject = (subject: string) => units.filter((u) => u.subject === subject);
@@ -34,12 +36,30 @@ export function ProblemForm({ initial, units, onSave, onAddUnit }: Props) {
   const [saving, setSaving] = useState(false);
   const [savedAt, setSavedAt] = useState<string | null>(null);
   const [formulaBuffer, setFormulaBuffer] = useState("");
+  const [calculating, setCalculating] = useState(false);
+  const [calcError, setCalcError] = useState<string | null>(null);
+  const [savedSnapshot, setSavedSnapshot] = useState<string>("");
   const questionRef = useRef<HTMLTextAreaElement>(null);
 
+  const snapshotOf = (p: Problem) => {
+    const { updatedAt: _u, ...rest } = p;
+    return JSON.stringify(rest);
+  };
+
   useEffect(() => {
-    setProblem(initial ?? emptyProblem());
+    const next = initial ?? emptyProblem();
+    setProblem(next);
     setSavedAt(null);
+    setSavedSnapshot(initial ? snapshotOf(next) : "");
   }, [initial?.id]);
+
+  const isDirty = initial
+    ? snapshotOf(problem) !== savedSnapshot
+    : problem.question.trim() !== "" || problem.answer.trim() !== "";
+
+  useEffect(() => {
+    onDirtyChange?.(isDirty);
+  }, [isDirty, onDirtyChange]);
 
   const update = <K extends keyof Problem>(key: K, value: Problem[K]) => {
     setProblem((p) => ({ ...p, [key]: value, updatedAt: new Date().toISOString() }));
@@ -67,14 +87,74 @@ export function ProblemForm({ initial, units, onSave, onAddUnit }: Props) {
     try {
       await onSave(problem);
       setSavedAt(new Date().toLocaleTimeString());
+      setSavedSnapshot(snapshotOf(problem));
     } finally {
       setSaving(false);
     }
   };
 
+  const confirmDiscard = () => {
+    if (!isDirty) return true;
+    return confirm("未保存の変更があります。破棄して進めますか？");
+  };
+
   const handleNew = () => {
+    if (!confirmDiscard()) return;
     setProblem(emptyProblem());
     setSavedAt(null);
+    setSavedSnapshot("");
+  };
+
+  const handleCopy = async () => {
+    if (!initial) return;
+    if (!confirmDiscard()) return;
+    const now = new Date().toISOString();
+    const copy: Problem = {
+      ...problem,
+      id: crypto.randomUUID(),
+      answer: "",
+      choices: problem.type === "choice" ? ["", "", "", ""] : undefined,
+      createdAt: now,
+      updatedAt: now,
+    };
+    setSaving(true);
+    try {
+      await onSave(copy);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleAutoCalc = async () => {
+    if (!problem.question.trim()) {
+      setCalcError("問題文を入力してから自動計算してください");
+      return;
+    }
+    setCalcError(null);
+    setCalculating(true);
+    try {
+      const result = await calcAnswer({
+        question: problem.question,
+        subject: problem.subject,
+        unit: problem.unit,
+        type: problem.type,
+      });
+      const now = new Date().toISOString();
+      if (problem.type === "numeric" && "answer" in result) {
+        setProblem((p) => ({ ...p, answer: result.answer, updatedAt: now }));
+      } else if (problem.type === "choice" && "choices" in result) {
+        setProblem((p) => ({
+          ...p,
+          choices: result.choices,
+          answer: String(result.correctIndex),
+          updatedAt: now,
+        }));
+      }
+    } catch (e) {
+      setCalcError((e as Error).message);
+    } finally {
+      setCalculating(false);
+    }
   };
 
   const insertFormulaIntoQuestion = () => {
@@ -96,11 +176,28 @@ export function ProblemForm({ initial, units, onSave, onAddUnit }: Props) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
       <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
-        <h2 style={{ margin: 0, flex: 1 }}>
+        <h2 style={{ margin: 0, display: "flex", alignItems: "center", gap: "0.5rem", flex: 1 }}>
           {initial ? "問題を編集" : "新規問題"}
+          {isDirty && (
+            <span
+              style={{
+                fontSize: "0.75rem",
+                fontWeight: 600,
+                color: "#dc2626",
+                background: "#fee2e2",
+                padding: "0.15rem 0.5rem",
+                borderRadius: "0.25rem",
+              }}
+            >
+              ● 未保存
+            </span>
+          )}
         </h2>
         <button onClick={handleNew}>新規作成</button>
-        <button onClick={handleSave} disabled={saving} style={{ fontWeight: 600 }}>
+        <button onClick={handleCopy} disabled={!initial || saving} title="この問題をコピーして新規作成（正解は空欄）">
+          📋 コピー
+        </button>
+        <button onClick={handleSave} disabled={saving || !isDirty} style={{ fontWeight: 600 }}>
           {saving ? "保存中..." : "保存"}
         </button>
       </div>
@@ -209,16 +306,30 @@ export function ProblemForm({ initial, units, onSave, onAddUnit }: Props) {
         </label>
         <label>
           <div>単元</div>
-          <input
-            list="unit-options"
+          <select
             value={problem.unit}
-            onChange={(e) => update("unit", e.target.value)}
-          />
-          <datalist id="unit-options">
+            onChange={(e) => {
+              if (e.target.value === "__new__") {
+                const name = prompt("新しい単元名を入力してください");
+                if (name) update("unit", name);
+              } else {
+                update("unit", e.target.value);
+              }
+            }}
+            style={{ width: "100%", padding: "0.4rem" }}
+          >
+            <option value="">— 選択 —</option>
             {unitsBySubject(problem.subject).map((u) => (
-              <option key={u.name} value={u.name} />
+              <option key={u.name} value={u.name}>
+                {u.name}
+              </option>
             ))}
-          </datalist>
+            {problem.unit &&
+              !unitsBySubject(problem.subject).some((u) => u.name === problem.unit) && (
+                <option value={problem.unit}>⚠ {problem.unit}（マスタ未登録）</option>
+              )}
+            <option value="__new__">+ 新規単元を追加…</option>
+          </select>
         </label>
         <label>
           <div>難易度</div>
@@ -303,6 +414,45 @@ export function ProblemForm({ initial, units, onSave, onAddUnit }: Props) {
           >
             <MixedContent source={problem.question} />
           </div>
+        )}
+      </div>
+
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          gap: "0.75rem",
+          padding: "0.5rem 0.75rem",
+          background: "#f0fdf4",
+          border: "1px solid #bbf7d0",
+          borderRadius: "0.375rem",
+        }}
+      >
+        <button
+          type="button"
+          onClick={handleAutoCalc}
+          disabled={calculating || !problem.question.trim()}
+          style={{
+            padding: "0.4rem 0.9rem",
+            fontWeight: 600,
+            background: calculating ? "#d1d5db" : "#16a34a",
+            color: "white",
+            border: "none",
+            borderRadius: "0.375rem",
+            cursor: calculating ? "wait" : "pointer",
+          }}
+        >
+          {calculating ? "計算中..." : "🤖 自動計算"}
+        </button>
+        <span style={{ fontSize: "0.85rem", color: "#166534" }}>
+          {problem.type === "numeric"
+            ? "問題文から答えを1つ自動計算"
+            : "問題文から正解1つ＋誤答3つを自動生成"}
+        </span>
+        {calcError && (
+          <span style={{ fontSize: "0.85rem", color: "#dc2626", marginLeft: "auto" }}>
+            ⚠ {calcError}
+          </span>
         )}
       </div>
 

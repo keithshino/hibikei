@@ -7,9 +7,10 @@ type Props = {
   selectedId: string | null;
   onSelect: (id: string) => void;
   onRefresh: () => void;
+  onDelete: (problem: Problem) => Promise<void>;
 };
 
-export function ProblemList({ problems, selectedId, onSelect, onRefresh }: Props) {
+export function ProblemList({ problems, selectedId, onSelect, onRefresh, onDelete }: Props) {
   const [filterSubject, setFilterSubject] = useState<Subject | "all">("all");
   const [filterUnit, setFilterUnit] = useState<string>("");
 
@@ -74,21 +75,55 @@ export function ProblemList({ problems, selectedId, onSelect, onRefresh }: Props
               cursor: "pointer",
               background: selectedId === p.id ? "#dbeafe" : "white",
               borderBottom: "1px solid #f3f4f6",
+              display: "flex",
+              alignItems: "flex-start",
+              gap: "0.5rem",
             }}
           >
-            <div style={{ fontSize: "0.8rem", color: "#6b7280" }}>
-              {p.subject} / {p.unit} / Lv.{p.level}
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ fontSize: "0.8rem", color: "#6b7280" }}>
+                {p.subject} / {p.unit} / Lv.{p.level}
+              </div>
+              <div
+                style={{
+                  fontSize: "0.95rem",
+                  whiteSpace: "nowrap",
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                }}
+              >
+                {p.question ? <MixedContent source={p.question} /> : "（未入力）"}
+              </div>
             </div>
-            <div
+            <button
+              type="button"
+              onClick={async (e) => {
+                e.stopPropagation();
+                const preview = p.question ? p.question.slice(0, 30) : "（未入力）";
+                if (!confirm(`この問題を削除しますか？\n\n${p.subject} / ${p.unit}\n${preview}`)) return;
+                await onDelete(p);
+              }}
+              title="削除"
               style={{
-                fontSize: "0.95rem",
-                whiteSpace: "nowrap",
-                overflow: "hidden",
-                textOverflow: "ellipsis",
+                background: "transparent",
+                border: "none",
+                cursor: "pointer",
+                fontSize: "0.9rem",
+                padding: "0.25rem 0.4rem",
+                color: "#9ca3af",
+                borderRadius: "0.25rem",
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.background = "#fee2e2";
+                e.currentTarget.style.color = "#dc2626";
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.background = "transparent";
+                e.currentTarget.style.color = "#9ca3af";
               }}
             >
-              {p.question ? <MixedContent source={p.question} /> : "（未入力）"}
-            </div>
+              🗑
+            </button>
           </li>
         ))}
         {filtered.length === 0 && (

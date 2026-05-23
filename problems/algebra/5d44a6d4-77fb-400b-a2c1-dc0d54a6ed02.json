@@ -1,0 +1,17 @@
+{
+  "id": "5d44a6d4-77fb-400b-a2c1-dc0d54a6ed02",
+  "subject": "algebra",
+  "unit": "根号を含む式の計算",
+  "level": 1,
+  "type": "choice",
+  "question": "$-\\sqrt{63}-\\left(-\\sqrt{175}\\right)-\\sqrt{28}=$",
+  "answer": "0",
+  "createdAt": "2026-05-23T03:21:46.699Z",
+  "updatedAt": "2026-05-23T03:23:02.777Z",
+  "choices": [
+    "0",
+    "-10\\sqrt{7}",
+    "4\\sqrt{7}",
+    "-6\\sqrt{7}"
+  ]
+}

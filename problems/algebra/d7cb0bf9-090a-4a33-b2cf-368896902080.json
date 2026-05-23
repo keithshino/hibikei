@@ -1,0 +1,17 @@
+{
+  "id": "d7cb0bf9-090a-4a33-b2cf-368896902080",
+  "subject": "algebra",
+  "unit": "根号を含む式の計算",
+  "level": 1,
+  "type": "choice",
+  "question": "$7\\sqrt5-2\\sqrt5=$",
+  "answer": "1",
+  "createdAt": "2026-05-23T03:27:51.538Z",
+  "updatedAt": "2026-05-23T03:28:32.817Z",
+  "choices": [
+    "9\\sqrt{5}",
+    "5\\sqrt{5}",
+    "5",
+    "5\\sqrt{10}"
+  ]
+}

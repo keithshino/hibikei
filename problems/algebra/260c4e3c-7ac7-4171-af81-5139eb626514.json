@@ -1,0 +1,17 @@
+{
+  "id": "260c4e3c-7ac7-4171-af81-5139eb626514",
+  "subject": "algebra",
+  "unit": "根号を含む式の計算",
+  "level": 1,
+  "type": "choice",
+  "question": "$\\sqrt{162}-\\sqrt{200}+\\sqrt{32}=$",
+  "answer": "1",
+  "createdAt": "2026-05-23T03:20:23.137Z",
+  "updatedAt": "2026-05-23T03:20:59.448Z",
+  "choices": [
+    "-5\\sqrt{2}",
+    "3\\sqrt{2}",
+    "23\\sqrt{2}",
+    "3"
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "id": "0b15b2f3-a74e-4267-a87b-4532a675e700",
+  "subject": "algebra",
+  "unit": "根号を含む式の計算",
+  "level": 1,
+  "type": "choice",
+  "question": "$\\sqrt{18}+\\sqrt{50}=$",
+  "answer": "0",
+  "createdAt": "2026-05-23T03:17:10.843Z",
+  "updatedAt": "2026-05-23T03:18:03.973Z",
+  "choices": [
+    "8\\sqrt{2}",
+    "2\\sqrt{17}",
+    "2\\sqrt{2}",
+    "15\\sqrt{2}"
+  ]
+}

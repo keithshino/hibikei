@@ -1,0 +1,17 @@
+{
+  "id": "ac8b1722-d9d9-43d2-a10b-6419c97a77cc",
+  "subject": "algebra",
+  "unit": "根号を含む式の計算",
+  "level": 1,
+  "type": "choice",
+  "question": "$\\sqrt{24}-\\sqrt{6}-\\left(-\\sqrt{150}\\right)+\\left(-\\sqrt{54}\\right)=$",
+  "answer": "2",
+  "createdAt": "2026-05-23T03:23:42.997Z",
+  "updatedAt": "2026-05-23T03:25:58.931Z",
+  "choices": [
+    "-7\\sqrt{6}",
+    "-\\sqrt{6}",
+    "3\\sqrt{6}",
+    "9\\sqrt{6}"
+  ]
+}

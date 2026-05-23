@@ -9,17 +9,18 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@google/genai": "^2.6.0",
     "@hibikei/shared": "*",
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0",
+    "katex": "^0.16.11",
     "mathlive": "^0.105.0",
-    "katex": "^0.16.11"
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
   },
   "devDependencies": {
+    "@types/katex": "^0.16.7",
     "@types/node": "^22.10.5",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
-    "@types/katex": "^0.16.7",
     "@vitejs/plugin-react": "^4.3.4",
     "typescript": "^5.7.2",
     "vite": "^6.0.7"

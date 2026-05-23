@@ -1,0 +1,17 @@
+{
+  "id": "d452f183-4f69-4684-bad9-3817bae81908",
+  "subject": "algebra",
+  "unit": "根号を含む式の計算",
+  "level": 1,
+  "type": "choice",
+  "question": "$\\sqrt{96}-\\sqrt{54}=$",
+  "answer": "0",
+  "createdAt": "2026-05-23T03:18:20.201Z",
+  "updatedAt": "2026-05-23T03:18:49.242Z",
+  "choices": [
+    "\\sqrt{6}",
+    "\\sqrt{42}",
+    "7\\sqrt{6}",
+    "1"
+  ]
+}
