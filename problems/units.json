@@ -1,0 +1,20 @@
+[
+  { "subject": "algebra", "name": "平方根の計算", "instruction": "次の式を計算せよ。" },
+  { "subject": "algebra", "name": "有理化", "instruction": "以下の式を有理化せよ。" },
+  { "subject": "algebra", "name": "二次方程式", "instruction": "次の二次方程式を解け。" },
+  { "subject": "algebra", "name": "因数分解", "instruction": "次の式を因数分解せよ。" },
+  { "subject": "algebra", "name": "式の展開", "instruction": "次の式を展開せよ。" },
+  { "subject": "algebra", "name": "連立方程式", "instruction": "次の連立方程式を解け。" },
+  { "subject": "algebra", "name": "一次関数", "instruction": "次の問題に答えよ。" },
+  { "subject": "algebra", "name": "二次関数", "instruction": "次の問題に答えよ。" },
+  { "subject": "geometry", "name": "チェバの定理", "instruction": "次の図において、指定された値を求めよ。" },
+  { "subject": "geometry", "name": "メネラウスの定理", "instruction": "次の図において、指定された値を求めよ。" },
+  { "subject": "geometry", "name": "円に内接する四角形", "instruction": "次の図において、指定された角度を求めよ。" },
+  { "subject": "geometry", "name": "円周角の定理", "instruction": "次の図において、指定された角度を求めよ。" },
+  { "subject": "geometry", "name": "三角形の合同・相似", "instruction": "次の問題に答えよ。" },
+  { "subject": "geometry", "name": "三平方の定理", "instruction": "三平方の定理を用いて次の値を求めよ。" },
+  { "subject": "geometry", "name": "角度計算", "instruction": "次の図の角度を求めよ。" },
+  { "subject": "english", "name": "単語", "instruction": "次の単語の意味を選べ。" },
+  { "subject": "english", "name": "熟語", "instruction": "次の熟語の意味を選べ。" },
+  { "subject": "english", "name": "文法", "instruction": "次の空欄に入る最も適切なものを選べ。" }
+]

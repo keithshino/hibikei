@@ -170,13 +170,14 @@
 
 | # | 機能 | 概要 |
 |---|------|------|
-| 1 | **数式エディタ（GUIベース、関数電卓スタイル）** | 数式ボタンパレットをクリック/タップで挿入。内部的にLaTeXを生成しKaTeXで即時レンダリング |
+| 1 | **数式エディタ（GUIベース、関数電卓スタイル）** | MathLive `<math-field>` を採用。仮想キーボードで数式を作成 → LaTeX を生成しKaTeXで即時レンダリング |
 | 2 | 図形エディタ（幾何用、シンプル版） | SVGキャンバス。三角形・四角形・円・直線・点を配置。角度マーク・長さラベル付き |
 | 3 | 問題メタ入力 | subject / unit / level / type（numeric or choice）/ answer / choices / hint / solution |
 | 4 | プレビューモード | 学習アプリと同じレイアウトで問題を確認 |
-| 5 | 問題一覧管理 | リポジトリ `problems/` 配下のJSONを一覧・編集 |
+| 5 | 問題一覧管理 | リポジトリ `problems/` 配下のJSONを一覧・編集（教科・単元フィルタ付き） |
 | 6 | **ローカルサーバー経由でJSON書き出し** | Vite dev serverのAPIで `problems/<subject>/<id>.json` に保存 → Git管理 |
 | 7 | JSONインポート | 既存JSON（Claudeに下書きさせた問題等）を取り込み・編集 |
+| 8 | **単元マスタ管理（共通指示文）** | `problems/units.json` を編集。教科×単元ごとに「共通指示文」を1度だけ定義 → 同単元の問題はメタ入力なしで指示文を共有。エディタから単元の新規追加・指示文上書きが可能 |
 
 #### v2機能（後回し）
 
@@ -286,14 +287,22 @@
 教科に依存しない汎用 `Problem` 型を中心に据える。エディタはこのJSONを生成し、学習アプリはこのJSONを読む。
 
 ```ts
+// 単元マスタ：教科×単元名ごとの共通指示文を保持（problems/units.json）
+type UnitDefinition = {
+  subject: "algebra" | "geometry" | "english";
+  name: string;              // 単元名（例: "平方根の計算"）
+  instruction: string;       // 共通指示文（例: "次の式を計算せよ。"）
+};
+
 // 基本：固定問題（具体値が決まった1問）
 type Problem = {
   id: string;
   subject: "algebra" | "geometry" | "english" | ...;
-  unit: string;              // 単元名（一次方程式・三平方の定理 など）
+  unit: string;              // 単元名（UnitDefinition.name と紐づく）
   level: 1 | 2 | 3 | 4 | 5;
   type: "numeric" | "choice";
-  question: string;          // KaTeX記法（例: "$2x + 3 = 7$ を解け"）
+  question: string;          // 問題文（文章＋数式。数式は $...$ で囲む）
+  instruction?: string;      // 共通指示文の上書き。空なら単元マスタから取得
   figure?: string;           // 幾何用：SVG文字列
   answer: string;            // 正解（数値文字列 or 選択肢index）
   answerFormat?: "integer" | "decimal" | "fraction" | "exact"; // 数値入力の判定方式
@@ -301,6 +310,8 @@ type Problem = {
   hint?: string;
   solution?: string;         // 解説（KaTeX可）
   source?: string;           // 出典（問題集名など）
+  createdAt: string;         // ISO datetime
+  updatedAt: string;
 };
 
 // テンプレート：パラメータ範囲を持ち、実行時に具体問題化する
@@ -420,32 +431,31 @@ RPGneko と同じく、エディタと本体を別ビルド／別ルートで管
 ```
 hibikei/
 ├── SPEC.md
-├── shared/                  # 両方で使う共通コード
-│   ├── types/               # Problem / ProblemTemplate 型
-│   ├── renderer/            # KaTeX・SVG描画コンポーネント
-│   └── engine/              # テンプレ→具体問題の生成エンジン
-├── editor/                  # 問題制作エディタ（React + Vite）
+├── package.json             # npm workspaces ルート（shared/app/editor）
+├── shared/                  # 両方で使う共通コード（@hibikei/shared）
 │   └── src/
-│       ├── components/
-│       │   ├── FormulaEditor.tsx   # 数式入力＋KaTeXプレビュー
-│       │   ├── FigureEditor.tsx    # SVG図形エディタ
-│       │   ├── ProblemForm.tsx     # メタデータ入力
-│       │   ├── TemplateForm.tsx    # テンプレ作成
-│       │   └── ProblemList.tsx     # 一覧管理
-│       └── pages/
-├── app/                     # 学習アプリ本体（React + Vite）
+│       ├── types/           # Problem / UnitDefinition / User / Badge 型
+│       ├── data/            # 単元マスタ読み込み（units.json）
+│       └── index.ts
+├── editor/                  # 問題制作エディタ（@hibikei/editor、port 5180）
+│   ├── vite.config.ts       # /api/problems・/api/units の dev API
 │   └── src/
-│       ├── components/
-│       │   ├── ProblemView.tsx     # 問題表示
-│       │   ├── AnswerInput.tsx     # 数値キーパッド / 4択
-│       │   ├── Calendar.tsx
-│       │   ├── StreakDisplay.tsx
-│       │   └── BadgeShelf.tsx
-│       ├── store/                  # LocalStorage管理
+│       ├── api/             # クライアント側 fetch ラッパー
+│       └── components/
+│           ├── MathField.tsx       # MathLive ラッパー
+│           ├── Formula.tsx         # KaTeX 描画
+│           ├── MixedContent.tsx    # 文章＋$..$ 数式の混在描画
+│           ├── ProblemForm.tsx     # メタ入力＋プレビュー
+│           └── ProblemList.tsx     # 一覧・フィルタ
+├── app/                     # 学習アプリ本体（@hibikei/app）
+│   └── src/
+│       ├── components/      # ProblemView / AnswerInput / Calendar / ...（未実装）
+│       ├── store/           # Zustand + LocalStorage（未実装）
 │       └── pages/
 └── problems/                # エディタ出力 → 本体が読むJSON
-    ├── algebra/
-    ├── geometry/
+    ├── units.json           # 単元マスタ（教科×単元の共通指示文）
+    ├── algebra/             # 代数の問題JSON
+    ├── geometry/            # 幾何の問題JSON
     └── english/             # 将来拡張
 ```
 
@@ -462,13 +472,14 @@ hibikei/
 
 ```
 [パパのMac]
-  ├─ npm run dev → http://localhost:5173 でエディタを起動
+  ├─ npm run dev:editor → http://localhost:5180 でエディタを起動
   ├─ 数式GUI / 図形エディタで問題作成
-  ├─ 「保存」→ Vite dev server の API が problems/*.json を書き出し
+  ├─ 「保存」→ Vite dev server の API（/api/problems・/api/units）が
+  │             problems/<subject>/<id>.json および problems/units.json を書き出し
   ├─ git add . && git commit -m "問題追加"
   └─ git push
        ↓
-[GitHub Pages / Vercel]
+[Vercel]
   └─ 学習アプリが新しい problems/*.json を読み込んで出題
        ↓
 [息子のタブレット]
@@ -683,36 +694,55 @@ hibikei/
 
 ## 11. 次のアクション
 
-**SPEC策定完了。実装着手可能。**
+### ✅ 完了済み（2026-05 時点）
 
-### フェーズ0: リポジトリ初期化
-- `package.json` 作成（hibikei、MIT）
+**フェーズ0: リポジトリ初期化** — 完了
+- `package.json`（npm workspaces：shared / app / editor）
 - Vite + React 19 + TypeScript セットアップ
-- 依存：Zustand / React Router / KaTeX / MathLive
-- `shared/` `editor/` `app/` `problems/` のディレクトリ作成
-- `.gitignore`、Vercel デプロイ設定（`app/` のみ公開）
-- README（公開向け＋開発者向けの両建て）
-- LICENSE（MIT）
+- 依存導入：Zustand / React Router / KaTeX / MathLive / vite-plugin-pwa
+- `.gitignore`、`vercel.json`、README、LICENSE（MIT）
 
-### フェーズ0: 共通土台
-- `Problem` 型・`ProblemTemplate` 型を `shared/types/` に定義
-- KaTeX描画コンポーネント（`<Formula latex={...} />`）
-- SVG描画コンポーネント（`<Figure svg={...} />`）
+**フェーズ0: 共通土台** — 完了
+- `Problem` / `ProblemTemplate` / `User` / `UserProgress` / `DailyRecord` / `EarnedBadge` / `UnitDefinition` 型を `shared/src/types/` に定義
+- `BADGES` 定数を `shared/src/types/badge.ts` に定義
+- `units.json` を読み込む `UNITS` ヘルパを `shared/src/data/units.ts` に実装
 
-### フェーズ1: エディタMVP（数式GUI＋固定問題）
-- MathLive 導入と関数電卓スタイルのパレット実装
-- 問題メタ入力フォーム（subject / unit / level / type / answer / choices / hint / solution）
-- Vite dev server API で `problems/<subject>/<id>.json` に書き出し
+**フェーズ1: エディタMVP（数式GUI＋固定問題）** — 完了
+- MathLive `<math-field>` を React コンポーネント化（`MathField.tsx`）
+- KaTeX 描画（`Formula.tsx`）と文章＋数式の混在描画（`MixedContent.tsx`）
+- 問題メタ入力フォーム＋プレビュー（`ProblemForm.tsx`）
+- 問題一覧・フィルタ（`ProblemList.tsx`）
+- Vite dev server API（`/api/problems`・`/api/units`）で書き出し
+- **追加機能：単元マスタ管理（共通指示文）** — エディタから新規追加・上書き可
+- 代数の問題を 3 問試作（平方根の計算など）
 
-### フェーズ2: エディタ図形機能 → 数問試作
-- シンプル図形エディタ実装
-- チェバの定理・円に内接する四角形の問題を実際に数問作って手応え確認
+### 🚧 未実装（残作業）
 
-### フェーズ3以降は §7 開発フェーズ表参照
+**フェーズ2: エディタ図形機能** — 未着手
+- シンプルなSVG図形エディタ（三角形・四角形・円・直線・点／角度マーク・長さラベル）
+- チェバの定理・円に内接する四角形の問題を数問作って手応え確認
+
+**フェーズ3: 学習アプリ本体MVP** — 未着手（`app/src/App.tsx` はバッジ一覧のプレースホルダのみ）
+- プロフィール選択画面（Netflix風）／新規プロフィール作成
+- ホーム画面（ダッシュボード：連続日数・🎟️・カレンダー・前回結果・バッジ）
+- 問題画面（1問ずつ、`numeric` キーパッド / `choice` タップ）
+- 結果画面（一括採点・正誤一覧・解説）
+- LocalStorage 永続化（Zustand store）
+- お休みチケット制（10日連続ごと付与・2日空きで自動消費）
+
+**フェーズ4: バッジ機能**（達成判定＋演出）
+
+**フェーズ5: 苦手単元の自動セレクト**（出題ロジック）
+
+**フェーズ6: Vercel デプロイ → 息子の運用開始**
+
+**フェーズ7以降**: エディタv2（テンプレート機能）／英単語など教科拡張／Firestore同期（任意）
 
 ---
 
 ## 12. SPEC ステータス
+
+### 仕様の確定状況
 
 | 項目 | 状態 |
 |------|------|
@@ -725,42 +755,19 @@ hibikei/
 | デザイン・トーン | ✅ 確定 |
 | 制約・前提 | ✅ 確定 |
 | 公開範囲・デプロイ | ✅ 確定 |
-| **実装着手可能か** | ✅ **YES** |
 
-朝の登校前にサクッと10問やる前提で、ここを決めると一気に作り始められます。
+### 実装の進捗状況
 
-**A. 使う端末・プラットフォーム**
-
-- (a) **スマホPWA / Web**：篠原さんのGitHub Pagesなどに置いて、息子のスマホからURLで開く。開発も一番早い
-- (b) **iPad / タブレット**：幾何の図形が見やすい。手書き入力もできる
-- (c) **PCブラウザ**：朝の机に向かう習慣にできる
-- (d) その他
-
-→ おすすめは **(a) スマホPWA**。小学校時代の「日々の計算」と同じリズムを再現しやすく、開発も一番速い。
-
-**B. 問題のソース（ここが一番大きい設計判断）**
-
-- (a) **事前にJSONで問題集を作っておく**（パパが用意 or AIで生成して校正、固定問題セット）
-- (b) **アプリ起動時にAPI（Claude/GPT）で動的生成**（毎回新しい問題、ただしAPI費用とネット必須）
-- (c) **ハイブリッド**：単元ごとに型を決めて、数値だけランダム化（中学代数はこれが現実的）
-- (d) その他
-
-→ おすすめは **(c) ハイブリッド**。単元×難易度ごとに「問題テンプレート」を作り、数値を乱数化。代数は機械的に作れる。幾何は (a) で図つきで用意するのが現実的。
-
-**C. 解答の入力方式**
-
-- (a) **数値入力**のみ（電卓キーパッド風UI）
-- (b) **数値＋選択肢ハイブリッド**
-- (c) **記述（紙でやる）→ 答えだけアプリに入力**：紙とアプリの併用、小学校時代の「日々の計算」に近い
-- (d) その他
-
-→ 中学範囲なら **(c) 紙で解いて答えだけ入力** が一番無理がない（特に幾何の証明・途中式）。
-
----
-
-この3つに答えてもらえれば、§7 開発スペックと §4 機能要件のMVPが固まります。
-あわせて聞きたい：**息子さんは塾に通ってる？／学校の進度に合わせる？／中2の今、教科書どこ習ってる？**（→ §2と問題範囲が決まる）
-
----
-
----
+| フェーズ | モジュール | 状態 |
+|---------|-----------|------|
+| 0 | リポジトリ初期化＋共通土台 | ✅ 完了 |
+| 1 | エディタMVP（数式GUI＋固定問題） | ✅ 完了 |
+| 1+ | 単元マスタ（共通指示文）※追加機能 | ✅ 完了 |
+| 2 | エディタ図形機能 | 🚧 未着手 |
+| 3 | 学習アプリ本体MVP | 🚧 未着手 |
+| 4 | バッジ機能 | 🚧 未着手 |
+| 5 | 苦手単元の自動セレクト | 🚧 未着手 |
+| 6 | Vercelデプロイ→運用開始 | 🚧 未着手 |
+| 7 | エディタv2（テンプレート） | 🚧 未着手 |
+| 8 | 英単語など教科拡張 | 🚧 未着手 |
+| 9 | Firestore同期（任意） | 🚧 未着手 |

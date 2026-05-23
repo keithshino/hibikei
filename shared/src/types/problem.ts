@@ -13,6 +13,8 @@ export type Problem = {
   level: Level;
   type: ProblemType;
   question: string;
+  /** 共通指示文の上書き。空なら単元マスタから取得。 */
+  instruction?: string;
   figure?: string;
   answer: string;
   answerFormat?: AnswerFormat;

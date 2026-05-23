@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const PROBLEMS_DIR = resolve(__dirname, "../problems");
+const UNITS_FILE = resolve(PROBLEMS_DIR, "units.json");
 
 /**
  * Dev-only API to read/write problem JSON files in /problems.
@@ -15,6 +16,31 @@ function problemsFsPlugin(): Plugin {
   return {
     name: "hibikei-problems-fs",
     configureServer(server) {
+      server.middlewares.use("/api/units", async (req, res) => {
+        try {
+          if (req.method === "GET") {
+            const content = await readFile(UNITS_FILE, "utf-8");
+            res.setHeader("Content-Type", "application/json");
+            res.end(content);
+            return;
+          }
+          if (req.method === "POST" || req.method === "PUT") {
+            let body = "";
+            for await (const chunk of req) body += chunk;
+            const units = JSON.parse(body);
+            await writeFile(UNITS_FILE, JSON.stringify(units, null, 2) + "\n", "utf-8");
+            res.setHeader("Content-Type", "application/json");
+            res.end(JSON.stringify({ ok: true }));
+            return;
+          }
+          res.statusCode = 405;
+          res.end("Method Not Allowed");
+        } catch (err) {
+          res.statusCode = 500;
+          res.end(`Error: ${(err as Error).message}`);
+        }
+      });
+
       server.middlewares.use("/api/problems", async (req, res) => {
         try {
           if (req.method === "GET") {
@@ -60,7 +86,7 @@ function problemsFsPlugin(): Plugin {
 export default defineConfig({
   plugins: [react(), problemsFsPlugin()],
   server: {
-    port: 5174,
+    port: 5180,
     strictPort: true,
   },
 });
